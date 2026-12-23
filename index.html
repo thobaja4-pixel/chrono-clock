@@ -11,74 +11,125 @@
 <title>CHRONO</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--fg:#fff;--muted:#9a9a9a;--accent:#fff}
+:root{--fg:#fff;--muted:#9a9a9a}
 body{margin:0;min-height:100svh;background:#000;color:var(--fg);font-family:-apple-system,"SF Pro Display",Helvetica,Arial,sans-serif;overflow:hidden;user-select:none}
-main{min-height:100svh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
-.clock{text-align:center;width:100%}
-#greeting{font-size:clamp(15px,2.4vw,24px);font-weight:300;color:var(--muted);letter-spacing:.08em;margin-bottom:2vh}
-#time{font-size:clamp(96px,25vw,340px);font-weight:200;line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+main{min-height:100svh;display:grid;place-items:center;padding:max(58px,env(safe-area-inset-top)) 24px max(118px,env(safe-area-inset-bottom))}
+section{text-align:center;width:100%}
+.small{font-size:clamp(15px,2.4vw,24px);font-weight:300;color:var(--muted);letter-spacing:.08em;margin-bottom:2vh}
+.big{font-size:clamp(88px,23vw,320px);font-weight:200;line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #seconds{font-size:clamp(22px,4vw,44px);font-weight:300;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:1.5vh}
 #date{margin-top:3vh;font-size:clamp(14px,2.6vw,27px);font-weight:300;letter-spacing:.34em;text-transform:uppercase;color:#c8c8c8}
-#panel{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;transition:opacity .5s ease;width:min(94vw,760px)}
-body.desk #panel{opacity:0;pointer-events:none}
-button{appearance:none;border:1px solid #333;background:#111;color:#fff;border-radius:999px;padding:11px 17px;font:inherit;font-size:15px}
-button:active{background:#222}
-#hint{position:fixed;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#666;font-size:13px;letter-spacing:.12em;text-transform:uppercase;transition:opacity .5s}
-body.desk #hint{opacity:0}
+#laps{margin:22px auto 0;max-width:420px;max-height:22vh;overflow:auto;color:var(--muted);font-size:18px;line-height:1.7;font-variant-numeric:tabular-nums}
+#panel{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;transition:opacity .5s ease;width:min(96vw,900px);z-index:3}
+body.desk #panel,body.desk #hint{opacity:0;pointer-events:none}
+button{appearance:none;border:1px solid #333;background:#111;color:#fff;border-radius:999px;padding:11px 16px;font:inherit;font-size:15px}
+button:active,button.active{background:#fff;color:#000}
+#hint{position:fixed;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#666;font-size:13px;letter-spacing:.12em;text-transform:uppercase;transition:opacity .5s;z-index:3}
 .hidden{display:none!important}
-@media (orientation:portrait){#time{font-size:clamp(82px,27vw,220px)}}
+@media (orientation:portrait){.big{font-size:clamp(76px,25vw,210px)}main{padding-bottom:150px}}
 </style>
 </head>
 <body>
 <div id="hint">CHRONO · tap for controls</div>
 <main id="screen">
-  <section class="clock" aria-label="Current time">
-    <div id="greeting"></div>
-    <div id="time">00:00</div>
+  <section id="clockView" aria-label="Current time">
+    <div class="small" id="greeting"></div>
+    <div class="big" id="time">00:00</div>
     <div id="seconds">00</div>
     <div id="date"></div>
   </section>
+  <section id="stopwatchView" class="hidden" aria-label="Stopwatch">
+    <div class="small">Stopwatch</div>
+    <div class="big" id="stopwatchTime">00:00.00</div>
+    <div id="laps"></div>
+  </section>
+  <section id="timerView" class="hidden" aria-label="Timer">
+    <div class="small" id="timerLabel">Timer</div>
+    <div class="big" id="timerTime">10:00</div>
+    <div class="small" id="timerEnds"></div>
+  </section>
 </main>
-<nav id="panel" aria-label="Clock controls">
-  <button id="desk" type="button">Desk mode</button>
-  <button id="format" type="button">24-hour</button>
-  <button id="secondsBtn" type="button">Hide seconds</button>
+<nav id="panel" aria-label="CHRONO controls">
+  <button data-mode="clock" class="mode active" type="button">Clock</button>
+  <button data-mode="stopwatch" class="mode" type="button">Stopwatch</button>
+  <button data-mode="timer" class="mode" type="button">Timer</button>
+  <span id="clockControls">
+    <button id="format" type="button">24-hour</button>
+    <button id="secondsBtn" type="button">Hide seconds</button>
+  </span>
+  <span id="stopwatchControls" class="hidden">
+    <button id="swStart" type="button">Start</button>
+    <button id="swLap" type="button">Lap</button>
+    <button id="swReset" type="button">Reset</button>
+  </span>
+  <span id="timerControls" class="hidden">
+    <button data-min="1" class="preset" type="button">1m</button>
+    <button data-min="5" class="preset" type="button">5m</button>
+    <button data-min="10" class="preset" type="button">10m</button>
+    <button data-min="25" class="preset" type="button">25m</button>
+    <button id="timerStart" type="button">Start</button>
+    <button id="timerReset" type="button">Reset</button>
+  </span>
   <button id="theme" type="button">Theme</button>
+  <button id="desk" type="button">Desk mode</button>
   <button id="full" type="button">Fullscreen</button>
 </nav>
 <script>
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
-let use24=false,showSeconds=true,themeIndex=0,hideTimer;
-const themes=[
- {fg:'#ffffff',muted:'#9a9a9a',bg:'#000000'},
- {fg:'#bfe3ff',muted:'#6f8fa8',bg:'#02070d'},
- {fg:'#ffe9b8',muted:'#a89468',bg:'#0d0902'},
- {fg:'#c9ffd8',muted:'#73967d',bg:'#020d05'}
-];
-function update(){
+let mode='clock',use24=false,showSeconds=true,themeIndex=0,hideTimer;
+const themes=[{fg:'#fff',muted:'#9a9a9a',bg:'#000'},{fg:'#bfe3ff',muted:'#6f8fa8',bg:'#02070d'},{fg:'#ffe9b8',muted:'#a89468',bg:'#0d0902'},{fg:'#c9ffd8',muted:'#73967d',bg:'#020d05'}];
+function updateClock(){
  const now=new Date(),h=now.getHours();
- const hour=use24?pad(h):(h%12||12);
- $('time').textContent=hour+':'+pad(now.getMinutes());
+ $('time').textContent=(use24?pad(h):(h%12||12))+':'+pad(now.getMinutes());
  $('seconds').textContent=pad(now.getSeconds())+(use24?'':' '+(h>=12?'PM':'AM'));
  $('seconds').classList.toggle('hidden',!showSeconds);
  $('date').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('greeting').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', Thomash';
 }
-function showControls(){
- document.body.classList.remove('desk');
- clearTimeout(hideTimer);
- hideTimer=setTimeout(()=>document.body.classList.add('desk'),6000);
+function showControls(){document.body.classList.remove('desk');clearTimeout(hideTimer);if(mode==='clock')hideTimer=setTimeout(()=>document.body.classList.add('desk'),6000)}
+function setMode(next){
+ mode=next;
+ for(const name of ['clock','stopwatch','timer']){
+   $(name+'View').classList.toggle('hidden',name!==mode);
+   $(name+'Controls').classList.toggle('hidden',name!==mode);
+ }
+ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+ showControls();
+}
+document.querySelectorAll('.mode').forEach(b=>b.onclick=e=>{e.stopPropagation();setMode(b.dataset.mode)});
+// Stopwatch
+let swStartAt=0,swElapsed=0,swRunning=false,lapCount=0;
+function fmtStopwatch(ms){const cs=Math.floor(ms/10)%100,s=Math.floor(ms/1000)%60,m=Math.floor(ms/60000);return pad(m)+':'+pad(s)+'.'+pad(cs)}
+function drawStopwatch(){$('stopwatchTime').textContent=fmtStopwatch(swElapsed+(swRunning?Date.now()-swStartAt:0))}
+$('swStart').onclick=e=>{e.stopPropagation();if(swRunning){swElapsed+=Date.now()-swStartAt;swRunning=false;e.target.textContent='Start'}else{swStartAt=Date.now();swRunning=true;e.target.textContent='Pause'}drawStopwatch();showControls()};
+$('swLap').onclick=e=>{e.stopPropagation();if(!swRunning&&swElapsed===0)return;lapCount++;const row=document.createElement('div');row.textContent='Lap '+lapCount+' · '+fmtStopwatch(swElapsed+(swRunning?Date.now()-swStartAt:0));$('laps').prepend(row);showControls()};
+$('swReset').onclick=e=>{e.stopPropagation();swRunning=false;swElapsed=0;lapCount=0;$('laps').innerHTML='';$('swStart').textContent='Start';drawStopwatch();showControls()};
+// Timer
+let timerTotal=10*60*1000,timerLeft=timerTotal,timerEndAt=0,timerRunning=false;
+function fmtTimer(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)}
+function drawTimer(){
+ $('timerTime').textContent=fmtTimer(timerRunning?timerEndAt-Date.now():timerLeft);
+ $('timerEnds').textContent=timerRunning?'Ends '+new Date(timerEndAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+}
+function chime(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.18,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.3);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.32)})}catch(e){}}
+document.querySelectorAll('.preset').forEach(b=>b.onclick=e=>{e.stopPropagation();timerRunning=false;timerTotal=timerLeft=Number(b.dataset.min)*60000;$('timerStart').textContent='Start';$('timerLabel').textContent='Timer';drawTimer();showControls()});
+$('timerStart').onclick=e=>{e.stopPropagation();if(timerRunning){timerLeft=Math.max(0,timerEndAt-Date.now());timerRunning=false;e.target.textContent='Start'}else{if(timerLeft<=0)timerLeft=timerTotal;timerEndAt=Date.now()+timerLeft;timerRunning=true;e.target.textContent='Pause';$('timerLabel').textContent='Timer'}drawTimer();showControls()};
+$('timerReset').onclick=e=>{e.stopPropagation();timerRunning=false;timerLeft=timerTotal;$('timerStart').textContent='Start';$('timerLabel').textContent='Timer';drawTimer();showControls()};
+function tick(){
+ updateClock();drawStopwatch();
+ if(timerRunning&&Date.now()>=timerEndAt){timerRunning=false;timerLeft=0;$('timerStart').textContent='Start';$('timerLabel').textContent='Time up';chime();if(navigator.vibrate)navigator.vibrate([200,100,200])}
+ drawTimer();
 }
 async function keepAwake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
-$('screen').addEventListener('click',()=>document.body.classList.contains('desk')?showControls():document.body.classList.add('desk'));
+$('screen').addEventListener('click',()=>{if(document.body.classList.contains('desk'))showControls();else if(mode==='clock')document.body.classList.add('desk')});
 $('desk').onclick=e=>{e.stopPropagation();document.body.classList.add('desk')};
-$('format').onclick=e=>{e.stopPropagation();use24=!use24;e.target.textContent=use24?'12-hour':'24-hour';update();showControls()};
-$('secondsBtn').onclick=e=>{e.stopPropagation();showSeconds=!showSeconds;e.target.textContent=showSeconds?'Hide seconds':'Show seconds';update();showControls()};
+$('format').onclick=e=>{e.stopPropagation();use24=!use24;e.target.textContent=use24?'12-hour':'24-hour';updateClock();showControls()};
+$('secondsBtn').onclick=e=>{e.stopPropagation();showSeconds=!showSeconds;e.target.textContent=showSeconds?'Hide seconds':'Show seconds';updateClock();showControls()};
 $('theme').onclick=e=>{e.stopPropagation();themeIndex=(themeIndex+1)%themes.length;const t=themes[themeIndex];document.documentElement.style.setProperty('--fg',t.fg);document.documentElement.style.setProperty('--muted',t.muted);document.body.style.background=t.bg;showControls()};
 $('full').onclick=async e=>{e.stopPropagation();try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(err){}showControls()};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();update()}});
-update();setInterval(update,250);keepAwake();showControls();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();tick()}});
+tick();setInterval(tick,50);keepAwake();showControls();
 </script>
 </body>
 </html>
