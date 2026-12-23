@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CHRONO">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon.png">
+<title>CHRONO</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--fg:#fff;--muted:#9a9a9a;--accent:#fff}
+body{margin:0;min-height:100svh;background:#000;color:var(--fg);font-family:-apple-system,"SF Pro Display",Helvetica,Arial,sans-serif;overflow:hidden;user-select:none}
+main{min-height:100svh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+.clock{text-align:center;width:100%}
+#greeting{font-size:clamp(15px,2.4vw,24px);font-weight:300;color:var(--muted);letter-spacing:.08em;margin-bottom:2vh}
+#time{font-size:clamp(96px,25vw,340px);font-weight:200;line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#seconds{font-size:clamp(22px,4vw,44px);font-weight:300;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:1.5vh}
+#date{margin-top:3vh;font-size:clamp(14px,2.6vw,27px);font-weight:300;letter-spacing:.34em;text-transform:uppercase;color:#c8c8c8}
+#panel{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;transition:opacity .5s ease;width:min(94vw,760px)}
+body.desk #panel{opacity:0;pointer-events:none}
+button{appearance:none;border:1px solid #333;background:#111;color:#fff;border-radius:999px;padding:11px 17px;font:inherit;font-size:15px}
+button:active{background:#222}
+#hint{position:fixed;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#666;font-size:13px;letter-spacing:.12em;text-transform:uppercase;transition:opacity .5s}
+body.desk #hint{opacity:0}
+.hidden{display:none!important}
+@media (orientation:portrait){#time{font-size:clamp(82px,27vw,220px)}}
+</style>
+</head>
+<body>
+<div id="hint">CHRONO · tap for controls</div>
+<main id="screen">
+  <section class="clock" aria-label="Current time">
+    <div id="greeting"></div>
+    <div id="time">00:00</div>
+    <div id="seconds">00</div>
+    <div id="date"></div>
+  </section>
+</main>
+<nav id="panel" aria-label="Clock controls">
+  <button id="desk" type="button">Desk mode</button>
+  <button id="format" type="button">24-hour</button>
+  <button id="secondsBtn" type="button">Hide seconds</button>
+  <button id="theme" type="button">Theme</button>
+  <button id="full" type="button">Fullscreen</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+let use24=false,showSeconds=true,themeIndex=0,hideTimer;
+const themes=[
+ {fg:'#ffffff',muted:'#9a9a9a',bg:'#000000'},
+ {fg:'#bfe3ff',muted:'#6f8fa8',bg:'#02070d'},
+ {fg:'#ffe9b8',muted:'#a89468',bg:'#0d0902'},
+ {fg:'#c9ffd8',muted:'#73967d',bg:'#020d05'}
+];
+function update(){
+ const now=new Date(),h=now.getHours();
+ const hour=use24?pad(h):(h%12||12);
+ $('time').textContent=hour+':'+pad(now.getMinutes());
+ $('seconds').textContent=pad(now.getSeconds())+(use24?'':' '+(h>=12?'PM':'AM'));
+ $('seconds').classList.toggle('hidden',!showSeconds);
+ $('date').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('greeting').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', Thomash';
+}
+function showControls(){
+ document.body.classList.remove('desk');
+ clearTimeout(hideTimer);
+ hideTimer=setTimeout(()=>document.body.classList.add('desk'),6000);
+}
+async function keepAwake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
+$('screen').addEventListener('click',()=>document.body.classList.contains('desk')?showControls():document.body.classList.add('desk'));
+$('desk').onclick=e=>{e.stopPropagation();document.body.classList.add('desk')};
+$('format').onclick=e=>{e.stopPropagation();use24=!use24;e.target.textContent=use24?'12-hour':'24-hour';update();showControls()};
+$('secondsBtn').onclick=e=>{e.stopPropagation();showSeconds=!showSeconds;e.target.textContent=showSeconds?'Hide seconds':'Show seconds';update();showControls()};
+$('theme').onclick=e=>{e.stopPropagation();themeIndex=(themeIndex+1)%themes.length;const t=themes[themeIndex];document.documentElement.style.setProperty('--fg',t.fg);document.documentElement.style.setProperty('--muted',t.muted);document.body.style.background=t.bg;showControls()};
+$('full').onclick=async e=>{e.stopPropagation();try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(err){}showControls()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();update()}});
+update();setInterval(update,250);keepAwake();showControls();
+</script>
+</body>
+</html>
